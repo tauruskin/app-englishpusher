@@ -13,6 +13,8 @@ export interface Theme {
   greeting: string; // chip next to the hero badge on the hub page
   accent: { ink: string; soft: string }; // ink: menu, card label and chip text; soft: chip and pressed-button background
   flight: "across" | "fall" | "rise"; // how the flyer moves
+  launch: string; // title of the round button next to the switch that sends the flyers right away
+  gap?: number; // minutes between flights after the first ones of the day (default FLY_GAP = 15)
   corner: string; // SVG: top right corner picture
   hanger: string; // SVG: hangs from the corner on a thread (clickable)
   ground: string; // SVG: sits in the bottom left (clickable)
@@ -84,6 +86,7 @@ export const THEMES: Record<string, Theme> = {
   halloween: {
     name: "Halloween",
     greeting: "Happy Halloween!",
+    launch: "Release the bats!",
     accent: { ink: "#6b21a8", soft: "#f3e8ff" },
     flight: "across",
     corner: webSvg(),
@@ -131,6 +134,8 @@ export const THEMES: Record<string, Theme> = {
   winter: {
     name: "Winter",
     greeting: "Merry Christmas & Happy New Year!",
+    launch: "Let it snow!",
+    gap: 5,
     accent: { ink: "#1d4ed8", soft: "#dbeafe" },
     flight: "fall",
     corner:
@@ -205,6 +210,7 @@ export const THEMES: Record<string, Theme> = {
   valentine: {
     name: "Valentine's Day",
     greeting: "Happy Valentine's Day!",
+    launch: "Send some hearts!",
     accent: { ink: "#be123c", soft: "#ffe4e6" },
     flight: "rise",
     corner:
@@ -263,6 +269,7 @@ export const THEMES: Record<string, Theme> = {
   easter: {
     name: "Easter",
     greeting: "Happy Easter!",
+    launch: "Let the butterflies fly!",
     accent: { ink: "#15803d", soft: "#dcfce7" },
     flight: "across",
     corner:
