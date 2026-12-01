@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { activeTheme, pageLevel, THEMES } from "./seasonal/themes.ts";
+import { activeTheme, greetingFor, pageLevel, THEMES } from "./seasonal/themes.ts";
 import { showSeasonFact, startSeasonal } from "./seasonal/decorations.ts";
 
 // Holiday decorations for the current page, switched on by date (src/shared/seasonal/themes.ts).
@@ -38,7 +38,7 @@ export function SeasonalGreeting() {
       style={{ color: art.accent.ink, background: art.accent.soft }}
     >
       <span className="block w-4" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art.ground }} />
-      {art.greeting}
+      {greetingFor(art)}
     </button>
   );
 }

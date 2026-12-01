@@ -11,6 +11,7 @@ export type Season =
 export interface Theme {
   name: string;
   greeting: string; // chip next to the hero badge on the hub page
+  greetings?: { from: [number, number]; to: [number, number]; text: string }[]; // replace greeting on those dates
   accent: { ink: string; soft: string }; // ink: menu, card label and chip text; soft: chip and pressed-button background
   flight: "across" | "fall" | "rise"; // how the flyer moves
   launch: string; // title of the round button next to the switch that sends the flyers right away
@@ -53,6 +54,13 @@ export function seasonFor(date: Date, seasons: Season[] = SEASONS): string {
     return from <= to ? md >= from && md <= to : md >= from || md <= to;
   });
   return hit ? hit.theme : "";
+}
+
+// The greeting chip text for a date: a theme may switch to another greeting part way through,
+// e.g. winter says "Happy holidays are coming!" and from 24 December "Merry Christmas ...".
+export function greetingFor(art: Pick<Theme, "greeting" | "greetings">, date: Date = new Date()): string {
+  const later = (art.greetings ?? []).map((g) => ({ theme: g.text, from: g.from, to: g.to }));
+  return (later.length && seasonFor(date, later)) || art.greeting;
 }
 
 // Pages where students choose what to do get everything; practice pages (flash cards, trivia,
@@ -133,7 +141,8 @@ export const THEMES: Record<string, Theme> = {
   },
   winter: {
     name: "Winter",
-    greeting: "Merry Christmas & Happy New Year!",
+    greeting: "Happy holidays are coming!",
+    greetings: [{ from: [12, 24], to: [1, 10], text: "Merry Christmas & Happy New Year!" }],
     launch: "Let it snow!",
     gap: 5,
     accent: { ink: "#1d4ed8", soft: "#dbeafe" },
