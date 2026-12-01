@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SEASONS, THEMES, activeTheme, orthodoxEaster, pageLevel, seasonFor, type Season } from "./themes.ts";
+import { SEASONS, THEMES, activeTheme, greetingFor, orthodoxEaster, pageLevel, seasonFor, type Season } from "./themes.ts";
 
 const ymd = (d: Date) => [d.getFullYear(), d.getMonth() + 1, d.getDate()];
 
@@ -107,4 +107,13 @@ test("?ep-season= shows a theme on any date; unknown names are ignored", () => {
   assert.equal(activeTheme("?ep-season=nope", june), "");
   assert.equal(activeTheme("?ep-season=constructor", june), "");
   assert.equal(activeTheme("", new Date(2026, 9, 30)), "halloween");
+});
+
+test("winter greeting: holidays are coming until 23 December, then Merry Christmas (same as Moodle)", () => {
+  const at = (m: number, d: number) => greetingFor(THEMES.winter, new Date(2026, m - 1, d));
+  assert.equal(at(12, 6), "Happy holidays are coming!");
+  assert.equal(at(12, 23), "Happy holidays are coming!");
+  assert.equal(at(12, 24), "Merry Christmas & Happy New Year!");
+  assert.equal(at(1, 10), "Merry Christmas & Happy New Year!");
+  assert.equal(greetingFor(THEMES.easter, new Date(2026, 3, 12)), "Happy Easter!");
 });
