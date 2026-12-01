@@ -127,17 +127,34 @@ export function startSeasonal(theme: string, level: PageLevel): () => void {
 
   // Flyers move only when animated, in the theme's kind of flight: bats "across" the screen,
   // snowflakes or petals "fall", hearts or balloons "rise". Three waves on the first page of the
-  // day, then one wave at most every FLY_GAP minutes (shared by all tabs).
+  // day, then one wave at most every FLY_GAP minutes (a theme's own gap if set; shared by all tabs).
   function flyOnce() {
     if (shown() !== "full" || !art!.flyer) return;
     const now = Date.now();
     const today = new Date().toDateString();
-    if (now - (Number(read("localStorage", "ep-season-flew-at")) || 0) < FLY_GAP * 60000) return;
+    if (now - (Number(read("localStorage", "ep-season-flew-at")) || 0) < (art!.gap ?? FLY_GAP) * 60000) return;
     const waves = read("localStorage", "ep-season-flew-day") === today ? [0] : [0, 1, 2];
     write("localStorage", "ep-season-flew-at", String(now));
     write("localStorage", "ep-season-flew-day", today);
+    flyWaves(waves);
+  }
+
+  const spotsFor = (kind: Theme["flight"]) =>
+    kind === "fall" ? [4, 12, 20, 28, 36, 44, 52, 60, 68, 76, 84, 92] : kind === "rise" ? [14, 38, 62, 86] : [0, 900, 1700];
+
+  // The launch button: one wave right away, and the timer starts again so no automatic wave
+  // follows straight after. Ignored while two waves are still on screen (no endless clicking).
+  function flyNow() {
+    if (shown() !== "full" || !art!.flyer) return;
+    if (root.querySelectorAll(".ep-s-fly, .ep-s-fall, .ep-s-rise").length >= 2 * spotsFor(art!.flight).length) return;
+    write("localStorage", "ep-season-flew-at", String(Date.now()));
+    write("localStorage", "ep-season-flew-day", new Date().toDateString());
+    flyWaves([0]);
+  }
+
+  function flyWaves(waves: number[]) {
     const kind = art!.flight;
-    const spots = kind === "fall" ? [8, 22, 37, 52, 67, 82, 90] : kind === "rise" ? [14, 38, 62, 86] : [0, 900, 1700];
+    const spots = spotsFor(kind);
     for (const wave of waves) {
       spots.forEach((spot, n) => {
         const f = el("div", `ep-s ${kind === "across" ? "ep-s-fly" : `ep-s-${kind}`}`, art!.flyer);
@@ -148,8 +165,8 @@ export function startSeasonal(theme: string, level: PageLevel): () => void {
           f.style.animationDelay = `${wave * 7000 + spot}ms`;
         } else {
           f.style.left = `${spot + wave * 3}vw`;
-          f.style.width = `${kind === "fall" ? 16 + (n % 3) * 6 : 20 + (n % 2) * 8}px`;
-          f.style.animationDelay = `${wave * 7000 + n * 650}ms`;
+          f.style.width = `${kind === "fall" ? 26 + (n % 3) * 8 : 20 + (n % 2) * 8}px`;
+          f.style.animationDelay = `${wave * 7000 + n * (kind === "fall" ? 450 : 650)}ms`;
         }
         f.addEventListener("animationend", (e) => {
           if (e.target === f) f.remove();
@@ -234,6 +251,17 @@ export function startSeasonal(theme: string, level: PageLevel): () => void {
   menu.addEventListener("click", (e) => e.stopPropagation());
   ctl.appendChild(menu);
   ctl.appendChild(toggle);
+  if (art.flyer) {
+    const go = el("button", "ep-s-go", art.flyer) as HTMLButtonElement;
+    go.type = "button";
+    go.title = art.launch;
+    go.setAttribute("aria-label", art.launch);
+    go.addEventListener("click", (e) => {
+      e.stopPropagation();
+      flyNow();
+    });
+    ctl.appendChild(go);
+  }
   root.appendChild(ctl);
   document.body.appendChild(root);
   draw();
