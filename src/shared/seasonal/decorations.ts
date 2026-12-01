@@ -7,6 +7,7 @@ import { THEMES, type PageLevel, type Theme } from "./themes.ts";
 type Mode = "full" | "still" | "off";
 
 const MODE_KEY = "ep-season-mode";
+const SNOWFLAKES = 36; // one snowfall: started over 30 s, each flake falls 10-15 s
 const FLY_GAP = 15; // minutes between flights after the first one of the day
 const ICON =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 3l1.8 4.7L16.5 9.5l-4.7 1.8L10 16l-1.8-4.7L3.5 9.5l4.7-1.8z"/><path d="M18 14l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg>';
@@ -133,14 +134,14 @@ export function startSeasonal(theme: string, level: PageLevel): () => void {
     const now = Date.now();
     const today = new Date().toDateString();
     if (now - (Number(read("localStorage", "ep-season-flew-at")) || 0) < (art!.gap ?? FLY_GAP) * 60000) return;
-    const waves = read("localStorage", "ep-season-flew-day") === today ? [0] : [0, 1, 2];
+    const waves = read("localStorage", "ep-season-flew-day") === today || art!.flight === "fall" ? [0] : [0, 1, 2];
     write("localStorage", "ep-season-flew-at", String(now));
     write("localStorage", "ep-season-flew-day", today);
     flyWaves(waves);
   }
 
   const spotsFor = (kind: Theme["flight"]) =>
-    kind === "fall" ? [4, 12, 20, 28, 36, 44, 52, 60, 68, 76, 84, 92] : kind === "rise" ? [14, 38, 62, 86] : [0, 900, 1700];
+    kind === "fall" ? Array<number>(SNOWFLAKES).fill(0) : kind === "rise" ? [14, 38, 62, 86] : [0, 900, 1700];
 
   // The launch button: one wave right away, and the timer starts again so no automatic wave
   // follows straight after. Ignored while two waves are still on screen (no endless clicking).
@@ -150,6 +151,18 @@ export function startSeasonal(theme: string, level: PageLevel): () => void {
     write("localStorage", "ep-season-flew-at", String(Date.now()));
     write("localStorage", "ep-season-flew-day", new Date().toDateString());
     flyWaves([0]);
+  }
+
+  // Each snowflake gets its own place, start, speed, sway and spin, so they never fall in a line.
+  function snowflake(f: HTMLElement, wave: number) {
+    const r = Math.random;
+    f.style.left = `${(r() * 96).toFixed(1)}vw`;
+    f.style.width = `${Math.round(22 + r() * 20)}px`;
+    f.style.animationDelay = `${Math.round(wave * 30000 + r() * 30000)}ms`;
+    f.style.animationDuration = `${(10 + r() * 5).toFixed(1)}s`;
+    for (const dx of ["--ep-s-dx1", "--ep-s-dx2", "--ep-s-dx3"]) f.style.setProperty(dx, `${(r() * 10 - 5).toFixed(1)}vw`);
+    f.style.setProperty("--ep-s-spin", `${(4 + r() * 6).toFixed(1)}s`);
+    f.style.setProperty("--ep-s-turn", r() < 0.5 ? "reverse" : "normal");
   }
 
   function flyWaves(waves: number[]) {
@@ -163,10 +176,12 @@ export function startSeasonal(theme: string, level: PageLevel): () => void {
           f.style.top = `${12 + n * 9 + wave * 5}vh`;
           f.style.width = `${56 - n * 10}px`;
           f.style.animationDelay = `${wave * 7000 + spot}ms`;
+        } else if (kind === "fall") {
+          snowflake(f, wave);
         } else {
           f.style.left = `${spot + wave * 3}vw`;
-          f.style.width = `${kind === "fall" ? 26 + (n % 3) * 8 : 20 + (n % 2) * 8}px`;
-          f.style.animationDelay = `${wave * 7000 + n * (kind === "fall" ? 450 : 650)}ms`;
+          f.style.width = `${20 + (n % 2) * 8}px`;
+          f.style.animationDelay = `${wave * 7000 + n * 650}ms`;
         }
         f.addEventListener("animationend", (e) => {
           if (e.target === f) f.remove();
