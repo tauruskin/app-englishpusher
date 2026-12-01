@@ -7,7 +7,7 @@
 .ep-s-hang{top:var(--ep-s-top,0);right:58px;width:40px;height:96px;display:flex;flex-direction:column;align-items:center}
 .ep-s-thread{flex:1;width:1px;background:#7d8790}
 .ep-s-hang button{width:40px;flex:none}
-.ep-s-ground{left:16px;bottom:6px;width:72px}
+.ep-s-ground{left:16px;bottom:56px;width:72px}
 .ep-s-ground button{width:100%;transform-origin:50% 100%}
 .ep-s-full .ep-s-hang{animation:ep-s-drop 5s ease-in-out infinite alternate}
 .ep-s-full .ep-s-ground button{animation:ep-s-wobble 7s ease-in-out infinite}
