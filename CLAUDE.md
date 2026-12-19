@@ -652,6 +652,15 @@ The `gh-pages` package **replaces the entire `gh-pages` branch** with the conten
 
 **Never remove `--cname` from this command.** If you ever change the deploy script, add a new deploy script, or switch tools, make sure CNAME is handled explicitly. GitHub Actions workflow handles it via its own `cname:` option — that path is safe as-is.
 
+## Offline mode — `src/shared/offline/` (2026-12-19)
+
+The installed app (and the site in a browser after one online visit) opens and practises without internet.
+
+- **Every page** gets `src/shared/offline/boot.ts`: the `offlineBoot` plugin in `vite.config.ts` injects the script tag into each HTML entry, so pages need no code of their own. It shows the offline notice and registers `/sw.js` (production builds only).
+- **Notice** (`banner.ts`, plain DOM, no React): a bar above the page while `navigator.onLine` is false, "You're offline. Practice still works, but your results and saved words won't be saved or updated until you're back online." It has a × to hide it and goes away by itself when the connection is back.
+- **Service worker** (`serviceWorker.ts` → `dist/sw.js`, written by the `offlineServiceWorker` plugin): on install it stores every page (`apps/<name>/index.html` at `/<name>/`), all built JS/CSS/images and `public/` except `public/audio`. Page loads are network first (a deploy reaches phones on the next online visit), with the stored page offline or after 4 s on a bad connection; `?topic=` is ignored, so Moodle deep links open offline. Other files: stored copy first. Google Fonts: stored, refreshed in the background. Recordings, Supabase, GTM and every other site are not touched: offline, words use the device voice, and account features (saving results, stars, My progress, the account and teacher pages) need the internet. The cache name is a hash of all file contents, so each deploy replaces it.
+- Tests: `serviceWorker.test.ts` (node --test), `banner.vitest.ts` (Vitest).
+
 ## Git identity (local repo config)
 
 - name: `Oleksandr Pushkar (tauruskin)`
