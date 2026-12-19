@@ -2,7 +2,10 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { ViteImageOptimizer } from "vite-plugin-image-optimizer";
 import { resolve } from "path";
-import { copyFileSync, mkdirSync, rmSync, existsSync, writeFileSync } from "fs";
+import { copyFileSync, mkdirSync, rmSync, existsSync, writeFileSync, readFileSync, readdirSync, statSync } from "fs";
+import { createHash } from "crypto";
+import type { Plugin } from "vite";
+import { serviceWorkerSource } from "./src/shared/offline/serviceWorker.ts";
 import grammarTopics from "./src/grammar/topics/index.ts";
 import { liveGrammarLevels } from "./src/grammar/levels.ts";
 
@@ -139,8 +142,56 @@ function betaNoindex() {
   };
 }
 
+// Offline mode (src/shared/offline/). Every page gets the offline notice and
+// registers the service worker; the build writes dist/sw.js with the list of
+// files to store. public/audio is left out (thousands of recordings; offline,
+// words fall back to the device voice).
+const OFFLINE_BOOT = "/src/shared/offline/boot.ts";
+function offlineBoot(): Plugin {
+  return {
+    name: "offline-boot",
+    transformIndexHtml: {
+      order: "pre",
+      handler: (html) => html.replace("</body>", `  <script type="module" src="${OFFLINE_BOOT}"></script>\n  </body>`),
+    },
+  };
+}
+function publicFiles(dir: string, base = dir): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const p = resolve(dir, name);
+    if (statSync(p).isDirectory()) return name === "audio" && dir === base ? [] : publicFiles(p, base);
+    return [p.slice(base.length + 1).split("\\").join("/")];
+  });
+}
+function offlineServiceWorker(): Plugin {
+  return {
+    name: "offline-service-worker",
+    apply: "build",
+    // after Vite has added the HTML pages to the bundle
+    enforce: "post",
+    generateBundle(_options, bundle) {
+      const publicDir = resolve(__dirname, "public");
+      const hash = createHash("sha256");
+      const files: string[] = [];
+      for (const [name, item] of Object.entries(bundle)) {
+        if (name.endsWith(".map")) continue;
+        files.push(name);
+        hash.update(name).update(item.type === "chunk" ? item.code : item.source);
+      }
+      for (const name of publicFiles(publicDir)) {
+        files.push(name);
+        hash.update(name).update(readFileSync(resolve(publicDir, name)));
+      }
+      files.sort();
+      // changes with any file's content, so phones get the new version after each deploy
+      const version = hash.digest("hex").slice(0, 12);
+      this.emitFile({ type: "asset", fileName: "sw.js", source: serviceWorkerSource(version, files) });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), ViteImageOptimizer({ png: { quality: 80 } }), devRewritePlugin(), remapAppPaths(), injectGtm(), betaNoindex()],
+  plugins: [react(), ViteImageOptimizer({ png: { quality: 80 } }), devRewritePlugin(), remapAppPaths(), injectGtm(), betaNoindex(), offlineBoot(), offlineServiceWorker()],
   base: process.env.VITE_BASE_PATH || "/",
   // Levels with grammar topics, fixed at build time (hub Grammar cards). See src/globals.d.ts.
   define: {
